@@ -661,3 +661,27 @@ msgstr "S’ha assolit el límit de peticions del servei push. Torneu-ho a prova
 msgctxt "model:ir.message,text:msg_push_unavailable"
 msgid "The push service is temporarily unavailable. Try again later."
 msgstr "El servei push no està disponible temporalment. Torneu-ho a provar més tard."
+
+msgctxt "selection:notification.web.preference,user:"
+msgid "Web User"
+msgstr "Usuari web"
+
+msgctxt "selection:notification.web.preference,user:"
+msgid "Tryton User"
+msgstr "Usuari de Tryton"
+
+msgctxt "selection:notification.web.subscription,user:"
+msgid "Web User"
+msgstr "Usuari web"
+
+msgctxt "selection:notification.web.subscription,user:"
+msgid "Tryton User"
+msgstr "Usuari de Tryton"
+
+msgctxt "selection:notification.web.message,user:"
+msgid "Web User"
+msgstr "Usuari web"
+
+msgctxt "selection:notification.web.message,user:"
+msgid "Tryton User"
+msgstr "Usuari de Tryton"

@@ -660,3 +660,27 @@ msgstr "Se ha alcanzado el límite de peticiones del servicio push. Inténtelo m
 msgctxt "model:ir.message,text:msg_push_unavailable"
 msgid "The push service is temporarily unavailable. Try again later."
 msgstr "El servicio push no está disponible temporalmente. Inténtelo más tarde."
+
+msgctxt "selection:notification.web.preference,user:"
+msgid "Web User"
+msgstr "Usuario web"
+
+msgctxt "selection:notification.web.preference,user:"
+msgid "Tryton User"
+msgstr "Usuario de Tryton"
+
+msgctxt "selection:notification.web.subscription,user:"
+msgid "Web User"
+msgstr "Usuario web"
+
+msgctxt "selection:notification.web.subscription,user:"
+msgid "Tryton User"
+msgstr "Usuario de Tryton"
+
+msgctxt "selection:notification.web.message,user:"
+msgid "Web User"
+msgstr "Usuario web"
+
+msgctxt "selection:notification.web.message,user:"
+msgid "Tryton User"
+msgstr "Usuario de Tryton"
