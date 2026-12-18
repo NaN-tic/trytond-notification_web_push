@@ -67,12 +67,24 @@ class TestDeliveryErrors(unittest.TestCase):
                 'push_enabled': True})
             endpoint = 'https://fcm.googleapis.com/fcm/send/secret-device-token'
             Subscription.create([{
-                'application': app.id, 'user': user.id, 'device': 'Test browser',
+                'application': app.id, 'user': str(user), 'device': 'Test browser',
                 'endpoint': endpoint,
                 'endpoint_hash': hashlib.sha256(endpoint.encode()).hexdigest(),
                 'p256dh': public,
                 'auth': base64.urlsafe_b64encode(b'x' * 16).decode(),
                 }])
+            # Identical numeric IDs in different user models must never match.
+            device, = Subscription.search([('user', '=', str(user))])
+            self.assertEqual(device.user, UserT(user.id))
+            self.assertFalse(Subscription.search([
+                        ('user', '=', f'res.user,{user.id}')]))
+            internal = pool.get('res.user')(1)
+            Preference = pool.get('notification.web.preference')
+            Preference.create([{
+                        'application': app.id, 'user': str(internal),
+                        'service': False}])
+            self.assertFalse(Preference.allows(app, internal, 'service'))
+            self.assertTrue(Preference.allows(app, UserT(user.id), 'service'))
             for exception, expected in [
                     (requests.exceptions.SSLError(endpoint), 'TLS certificate'),
                     (requests.Timeout(endpoint), 'timed out'),
