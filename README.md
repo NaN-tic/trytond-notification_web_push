@@ -109,6 +109,12 @@ repeated visible notifications for the same message.
 
 ## Integration API
 
+Preferences, subscriptions and messages use a Reference to either
+`web.user` or `res.user`. Pass `str(user)` to the ORM for writes and
+searches on these fields. The module upgrade qualifies existing IDs as
+`web.user`. Update integrating modules at the same time. Scheduled
+campaigns still target web users.
+
 Within the business transaction call the pool model's `publish` method:
 
 ```python

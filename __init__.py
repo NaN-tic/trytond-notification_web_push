@@ -4,6 +4,7 @@ from . import notification
 
 def register():
     Pool.register(
+        notification.WebUser, notification.User,
         notification.Application, notification.Template,
         notification.Preference, notification.Subscription,
         notification.ScheduledMessage, notification.ScheduledMessageUser,

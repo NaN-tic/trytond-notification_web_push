@@ -9,6 +9,7 @@ from string import Template as TextTemplate
 from urllib.parse import urlsplit
 
 import requests
+from sql.operators import Concat
 from user_agents import parse as parse_user_agent
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.exceptions import UnsupportedAlgorithm
@@ -23,7 +24,7 @@ from trytond.model import (
     DeactivableMixin, Index, ModelSQL, ModelView, Unique, Workflow, fields)
 from trytond.pool import Pool, PoolMeta
 from trytond.pyson import Eval
-from trytond.transaction import Transaction
+from trytond.transaction import Transaction, inactive_records, without_check_access
 
 
 CATEGORIES = [
@@ -219,7 +220,7 @@ class Application(DeactivableMixin, ModelSQL, ModelView):
         return self.origin.rstrip('/') + self.base_path + local_path(path)
 
     def eligible_user(self, user):
-        return user.active
+        return bool(user and user.active)
 
 
 class Template(DeactivableMixin, ModelSQL, ModelView):
@@ -263,13 +264,55 @@ class Template(DeactivableMixin, ModelSQL, ModelView):
             }
 
 
-class Preference(ModelSQL, ModelView):
+RECIPIENTS = [('web.user', 'Web User'), ('res.user', 'Tryton User')]
+
+
+class RecipientMixin:
+    __slots__ = ()
+
+    @classmethod
+    def __register__(cls, module_name):
+        handler = cls.__table_handler__(module_name)
+        if handler.column_exist('user') and not handler.column_is_type('user', 'VARCHAR'):
+            handler.drop_fk('user')
+            handler.alter_type('user', 'VARCHAR')
+            table = cls.__table__()
+            Transaction().connection.cursor().execute(*table.update(
+                    [table.user], [Concat('web.user,', table.user)]))
+        super().__register__(module_name)
+
+
+class NotificationUserMixin:
+    __slots__ = ()
+
+    @classmethod
+    def delete(cls, users):
+        # References do not have the previous foreign key's ON DELETE CASCADE.
+        refs = list(map(str, users))
+        with inactive_records(), without_check_access():
+            for name in ('preference', 'subscription', 'message'):
+                Model = Pool().get('notification.web.' + name)
+                records = Model.search([('user', 'in', refs)])
+                if records:
+                    Model.delete(records)
+        super().delete(users)
+
+
+class WebUser(NotificationUserMixin, metaclass=PoolMeta):
+    __name__ = 'web.user'
+
+
+class User(NotificationUserMixin, metaclass=PoolMeta):
+    __name__ = 'res.user'
+
+
+class Preference(RecipientMixin, ModelSQL, ModelView):
     'Notification Preferences'
     __name__ = 'notification.web.preference'
 
     application = fields.Many2One('notification.web.application',
         'Application', required=True, ondelete='CASCADE')
-    user = fields.Many2One('web.user', 'User', required=True, ondelete='CASCADE')
+    user = fields.Reference('User', RECIPIENTS, required=True)
     service = fields.Boolean('Order and Service Push')
     promotion = fields.Boolean('Promotions')
     reminder = fields.Boolean('Cart Reminders')
@@ -290,19 +333,19 @@ class Preference(ModelSQL, ModelView):
     @classmethod
     def allows(cls, application, user, category):
         preferences = cls.search([
-            ('application', '=', application.id), ('user', '=', user.id)], limit=1)
+            ('application', '=', application.id), ('user', '=', str(user))], limit=1)
         return (getattr(preferences[0], category) if preferences
             else category == 'service')
 
 
-class Subscription(DeactivableMixin, ModelSQL, ModelView):
+class Subscription(RecipientMixin, DeactivableMixin, ModelSQL, ModelView):
     'Push Device Subscription'
     __name__ = 'notification.web.subscription'
     _rec_name = 'device'
 
     application = fields.Many2One('notification.web.application',
         'Application', required=True, ondelete='CASCADE')
-    user = fields.Many2One('web.user', 'User', required=True, ondelete='CASCADE')
+    user = fields.Reference('User', RECIPIENTS, required=True)
     device = fields.Char('Device', required=True)
     device_type = fields.Function(fields.Selection([
         ('unknown', 'Unknown'), ('mobile', 'Mobile'),
@@ -588,14 +631,14 @@ class ScheduledMessageUser(ModelSQL):
     user = fields.Many2One('web.user', 'User', required=True, ondelete='CASCADE')
 
 
-class Message(ModelSQL, ModelView):
+class Message(RecipientMixin, ModelSQL, ModelView):
     'Customer Inbox Message'
     __name__ = 'notification.web.message'
     _rec_name = 'title'
 
     application = fields.Many2One('notification.web.application', 'Application',
         required=True, ondelete='CASCADE')
-    user = fields.Many2One('web.user', 'Recipient', required=True, ondelete='CASCADE')
+    user = fields.Reference('Recipient', RECIPIENTS, required=True)
     scheduled_message = fields.Many2One('notification.web.scheduled_message',
         'Scheduled Message', ondelete='SET NULL')
     category = fields.Selection(CATEGORIES, 'Category', required=True)
@@ -631,13 +674,13 @@ class Message(ModelSQL, ModelView):
             return
         local_path(path)
         message, = cls.create([dict(
-            application=application.id, user=user.id,
+            application=application.id, user=str(user),
             title=title[:120], body=body[:1000], category=category, path=path,
             scheduled_message=scheduled_message.id if scheduled_message else None,
             expires_at=datetime.now() + timedelta(days=2), **extra)])
         if allowed and application.push_enabled:
             subscriptions = Subscription.search([
-                ('application', '=', application.id), ('user', '=', user.id)])
+                ('application', '=', application.id), ('user', '=', str(user))])
             if subscriptions:
                 Delivery.create([{'message': message.id,
                     'subscription': subscription.id} for subscription in subscriptions])

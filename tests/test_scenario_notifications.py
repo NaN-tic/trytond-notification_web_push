@@ -69,7 +69,7 @@ class TestNotifications(unittest.TestCase):
             ScheduledMessageT = pool.get('notification.web.scheduled_message')
             UserT = pool.get('web.user')
             app = App(application.id)
-            Preference.create([{'application': app.id, 'user': user.id,
+            Preference.create([{'application': app.id, 'user': str(user),
                 'promotion': True, 'reminder': False, 'service': True}])
             ScheduledMessageT.dispatch_due()
             messages = Message.search([('scheduled_message', '=', scheduled_message.id)])
@@ -93,7 +93,7 @@ class TestNotifications(unittest.TestCase):
             for suffix in ('phone', 'desktop'):
                 endpoint = 'https://fcm.googleapis.com/fcm/send/' + suffix
                 subscriptions.extend(Subscription.create([{
-                    'application': app.id, 'user': user.id, 'device': suffix,
+                    'application': app.id, 'user': str(user), 'device': suffix,
                     'endpoint': endpoint,
                     'endpoint_hash': hashlib.sha256(endpoint.encode()).hexdigest(),
                     'p256dh': p256dh,
@@ -153,7 +153,7 @@ class TestNotifications(unittest.TestCase):
             self.assertEqual(retry.attempts, 1)
             self.assertGreater(retry.next_attempt, datetime.now())
             # Revoking preferences between queueing and sending cancels push.
-            pref, = Preference.search([('user', '=', user.id)])
+            pref, = Preference.search([('user', '=', str(user))])
             Preference.write([pref], {'service': False})
             Delivery.write([retry], {'next_attempt': datetime.now() - timedelta(seconds=1)})
             with patch('pywebpush.webpush') as send:
