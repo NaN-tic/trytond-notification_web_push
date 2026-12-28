@@ -616,6 +616,9 @@ class Message(ModelSQL, ModelView):
             (table.application, Index.Equality()), (table.user, Index.Equality()),
             (table.read_at, Index.Range())))
 
+    def eligible_recipient(self):
+        return self.application.eligible_user(self.user)
+
     @classmethod
     def publish(cls, application, user, title, body, category='service',
             path='', scheduled_message=None, **extra):
@@ -623,7 +626,8 @@ class Message(ModelSQL, ModelView):
         Preference = pool.get('notification.web.preference')
         Subscription = pool.get('notification.web.subscription')
         Delivery = pool.get('notification.web.delivery')
-        if not application.active or not application.eligible_user(user):
+        if not application.active or not cls(
+                application=application, user=user, **extra).eligible_recipient():
             return
         allowed = Preference.allows(application, user, category)
         # Service messages always remain in the inbox. Marketing is opt-in.
@@ -644,7 +648,7 @@ class Message(ModelSQL, ModelView):
         return message
 
     def can_deliver(self):
-        return (self.application.active and self.application.eligible_user(self.user)
+        return (self.application.active and self.eligible_recipient()
             and self.expires_at > datetime.now()
             and Pool().get('notification.web.preference').allows(
                 self.application, self.user, self.category))
