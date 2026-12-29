@@ -842,6 +842,15 @@ class Delivery(ModelSQL, ModelView):
                 values['error_traceback'] += '\n' + (values.get('error') or '')
             cls.write([delivery], values)
 
+    def get_rec_name(self, name):
+        parts = []
+        if self.state:
+            field = type(self).state
+            parts.append(field.translated().__get__(self, type(self)))
+        if self.next_attempt is not None:
+            parts.append(str(self.next_attempt))
+        return ' — '.join(parts) or super().get_rec_name(name)
+
 
 class Cron(metaclass=PoolMeta):
     __name__ = 'ir.cron'
