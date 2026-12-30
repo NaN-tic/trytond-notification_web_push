@@ -685,3 +685,31 @@ msgstr "Usuari web"
 msgctxt "selection:notification.web.message,user:"
 msgid "Tryton User"
 msgstr "Usuari de Tryton"
+
+msgctxt "model:ir.action,name:act_application"
+msgid "Applications"
+msgstr "Aplicacions"
+
+msgctxt "model:ir.action,name:act_campaign"
+msgid "Scheduled Messages"
+msgstr "Missatges programats"
+
+msgctxt "model:ir.action,name:act_delivery"
+msgid "Push Deliveries"
+msgstr "Enviaments push"
+
+msgctxt "model:ir.action,name:act_message"
+msgid "Inbox Messages"
+msgstr "Missatges de la safata"
+
+msgctxt "model:ir.action,name:act_preference"
+msgid "Preferences"
+msgstr "Preferències"
+
+msgctxt "model:ir.action,name:act_subscription"
+msgid "Devices"
+msgstr "Dispositius"
+
+msgctxt "model:ir.action,name:act_template"
+msgid "Templates"
+msgstr "Plantilles"
